@@ -1,0 +1,16 @@
+# Virtual environments
+env/
+venv/
+.venv/
+ENV/
+.env/
+.env
+
+# Project data
+Data/
+
+# Python cache/compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+

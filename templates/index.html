@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ server_name }} Backup</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="home-navigation">
+                <a href="{{ url_for('home') }}" class="home-link">
+                    <span class="icon">🏠</span> Back to Dashboard
+                </a>
+            </div>
+
+            <header class="server-header">
+                <h1 id="server-name">{{ server_name }}</h1>
+            </header>
+            
+            <nav class="channel-list">
+                {% for chan_name in channels.keys() %}
+                <a href="{{ url_for('view_backup', server_id=server_id, timestamp=timestamp, channel_name=chan_name) }}" 
+                class="channel-item {{ 'active' if chan_name == current_channel else '' }}">
+                    # {{ chan_name }}
+                </a>
+                {% endfor %}
+            </nav>
+        </aside>
+
+        <main class="chat-area">
+            <header class="chat-header">
+                <h2># {{ current_channel }}</h2>
+                <button id="scroll-toggle" class="ui-button">Mode: Reading (Top-Down)</button>
+            </header>
+            
+            <div id="message-feed" class="message-feed">
+                {% for msg in channels[current_channel] %}
+                <article class="message-card">
+                    <div class="message-flex-container">
+                        <div class="avatar-column">
+                            <img src="{{ url_for('serve_avatar', server_id=server_id, timestamp=timestamp, filename=msg.author_pfp) }}" class="user-avatar" loading="lazy">
+                        </div>
+
+                        <div class="message-body">
+                            <div class="message-info">
+                                <span class="author">{{ msg.author }}</span>
+                                <span class="timestamp">{{ msg.time }}</span>
+                            </div>
+                            <div class="content">{{ msg.content }}</div>
+
+                            {% if msg.attachments %}
+                            <div class="attachment-gallery">
+                                {% for file_path in msg.attachments %}
+                                    {% set filename = file_path.split('/')[-1] %}
+                                    {% set ftype = get_file_type(filename) %}
+                                    {% set ext = filename.split('.')[-1].lower() %}
+                                    {% set clean_filename = filename.split('_')[-1] %}
+
+
+                                    {# --- VIDEO PLAYER --- #}
+                                    {% if ftype == 'video' %}
+                                        <video controls class="media-preview" preload="metadata">
+                                            <source src="{{ url_for('serve_attachment', server_id=server_id, timestamp=timestamp, filename=filename) }}" type="video/mp4">
+                                        </video>
+
+                                    {# --- IMAGE VIEWER --- #}
+                                    {% elif ftype == 'image' %}
+                                        <a href="{{ url_for('serve_attachment', server_id=server_id, timestamp=timestamp, filename=filename) }}" target="_blank" class="media-link">
+                                            <img src="{{ url_for('serve_attachment', server_id=server_id, timestamp=timestamp, filename=filename) }}" 
+                                                class="media-preview" 
+                                                loading="lazy" 
+                                                title="Click to open original">
+                                        </a>
+
+                                    {# --- PDF VIEWER (Now with FileName) --- #}
+                                    {% elif ftype == 'doc' %}
+                                        <div class="file-attachment">
+                                            <span class="icon">{{ '📄' if ext == 'pdf' else '📁' }}</span>
+                                            <div class="file-info">
+                                                <a href="{{ url_for('serve_attachment', server_id=server_id, timestamp=timestamp, filename=filename) }}" 
+                                                target="_blank" 
+                                                class="file-link"
+                                                title="{{ clean_filename }}"> {# Shows full name on hover if truncated #}
+                                                    {{ clean_filename }}
+                                                </a>
+                                                <span class="file-meta">{{ ext|upper }} Document</span>
+                                            </div>
+                                        </div>
+
+                                    {# --- GENERIC DOWNLOAD (Now with FileName) --- #}
+                                    {% else %}
+                                        <div class="file-attachment">
+                                            <span class="icon">📁</span>
+                                            <div class="file-info">
+                                                <a href="{{ url_for('serve_attachment', server_id=server_id, timestamp=timestamp, filename=filename) }}" download class="file-link">
+                                                    {{ filename }}
+                                                </a>
+                                                <span class="file-meta">{{ ext|upper }} File</span>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+        </main>
+    </div>
+    <script>
+        const toggleBtn = document.getElementById('scroll-toggle');
+        const feed = document.getElementById('message-feed');
+
+        toggleBtn.addEventListener('click', () => {
+            feed.classList.toggle('reverse-mode');
+            if (feed.classList.contains('reverse-mode')) {
+                toggleBtn.innerText = "Mode: Chat (Bottom-Up)";
+                feed.scrollTop = feed.scrollHeight;
+            } else {
+                toggleBtn.innerText = "Mode: Reading (Top-Down)";
+                feed.scrollTop = 0;
+            }
+        });
+    </script>
+</body>
+</html>
