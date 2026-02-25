@@ -8,6 +8,7 @@ ENV/
 
 # Project data
 Data/
+TESTFOLDER/
 
 # Python cache/compiled files
 __pycache__/

@@ -2,6 +2,8 @@ import os
 import subprocess
 import sys
 import threading
+from threading import Timer
+import webbrowser
 import tkinter as tk
 from tkinter import messagebox, simpledialog, scrolledtext
 
@@ -31,7 +33,7 @@ class AppController:
                                 width=15, bg="#43b581", fg="white")
         self.bot_btn.grid(row=0, column=1, padx=5)
 
-        self.web_btn = tk.Button(btn_frame, text="Start Dashboard", command=lambda: self.start_process("app.py"), 
+        self.web_btn = tk.Button(btn_frame, text="Start Dashboard", command=lambda: self.start_interface("app.py"), 
                                 width=15, bg="#faa61a", fg="white")
         self.web_btn.grid(row=0, column=2, padx=5)
 
@@ -89,6 +91,12 @@ class AppController:
 
         # Run in a background thread so the GUI doesn't freeze
         threading.Thread(target=run, daemon=True).start()
+    
+    def start_interface(self, script_name):
+        """Starts the web interface and opens it in the default browser."""
+        self.start_process(script_name)
+        # Delay opening the browser to give the server time to start
+        Timer(3, lambda: webbrowser.open("http://localhost:5000")).start()
 
     def on_closing(self):
         """Terminate all running subprocesses before closing the GUI."""
